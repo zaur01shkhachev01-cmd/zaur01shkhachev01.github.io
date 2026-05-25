@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitHome — Тренировки дома</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/index.min.css" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0c1222; color: #f1f5f9; }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+        }
+        .gradient-bg-2 {
+            background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gradient-bg-orange {
+            background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.2);
+        }
+        
+        .timer-circle {
+            transition: stroke-dashoffset 1s linear;
+        }
+        
+        .slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .exercise-item {
+            transition: all 0.2s ease;
+        }
+        .exercise-item:hover {
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #059669, #10b981);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #047857, #059669);
+            transform: scale(1.02);
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+        
+        .nav-item.active {
+            color: #10b981;
+        }
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 3px;
+            background: #10b981;
+            border-radius: 2px;
+        }
+        
+        .modal-overlay {
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            animation: modalSlide 0.3s ease;
+        }
+        @keyframes modalSlide {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+        
+        .stat-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+        }
+        
+        .hidden { display: none !important; }
+        
+        .exercise-check {
+            transition: all 0.3s ease;
+        }
+        .exercise-check.completed {
+            background: #10b981;
+            border-color: #10b981;
+        }
+        
+        .plan-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .plan-card:hover {
+            border-color: #10b981;
+        }
+        .plan-card.popular {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.05);
+        }
+        .plan-card.selected {
+            border-color: #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+
+        .exercise-img-container {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #064e3b, #065f46);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Main App Container -->
+    <div id="app" class="max-w-lg mx-auto min-h-screen pb-24">
+        
+        <!-- Header -->
+        <header class="gradient-bg p-6 rounded-b-3xl shadow-2xl shadow-emerald-900/30">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-white">FitHome</h1>
+                    <p class="text-emerald-100 text-sm">Тренировки дома</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <p class="text-emerald-100 text-xs">Серия дней</p>
+                        <p class="text-white font-bold" id="streakCount">🔥 5</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-xl">
+                        💪
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm">
+                <div class="flex justify-between text-xs text-emerald-100 mb-1">
+                    <span>Недельная цель</span>
+                    <span id="weekProgress">3/5 тренировок</span>
+                </div>
+                <div class="w-full bg-white/20 rounded-full h-2">
+                    <div class="progress-bar bg-white rounded-full h-2" id="weekProgressBar" style="width: 60%"></div>
+                </div>
+            </div>
+            <div id="trialBanner" class="mt-3 bg-white/15 rounded-xl p-3 backdrop-blur-sm flex items-center gap-3 cursor-pointer" onclick="showSubscription()">
+                <span class="text-2xl">⏰</span>
+                <div>
+                    <p class="text-white text-sm font-semibold" id="trialText">7 дней бесплатно</p>
+                    <p class="text-emerald-100 text-xs">Нажмите, чтобы узнать подробнее</p>
+                </div>
+                <svg class="w-4 h-4 text-emerald-100 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </div>
+        </header>
+
+        <!-- Home Screen -->
+        <div id="homeScreen" class="p-4 slide-in">
+            <!-- Quick Start -->
+            <div class="gradient-bg rounded-2xl p-5 mb-6 shadow-lg cursor-pointer card-hover" onclick="showQuickStart()">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-white mb-1">Быстрая тренировка</h2>
+                        <p class="text-emerald-100 text-sm">20 мин • Всё тело • Без оборудования</p>
+                    </div>
+                    <div class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center">
+                        <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Program Sections -->
+            <h3 class="text-lg font-bold text-white mb-3">Программы</h3>
+            <div class="grid grid-cols-1 gap-4 mb-6">
+                <div class="stat-card rounded-xl p-4 card-hover cursor-pointer" onclick="selectProgram('beginner')">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-2xl">🌱</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-white">Начинающий</h4>
+                            <p class="text-gray-400 text-sm">15 мин • 8 упражнений</p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">Легко</span>
+                                <span class="text-xs text-gray-500">240 ккал</span>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+
+                <div class="stat-card rounded-xl p-4 card-hover cursor-pointer" onclick="selectProgram('intermediate')">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center text-2xl">⚡</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-white">Средний</h4>
+                            <p class="text-gray-400 text-sm">30 мин • 12 упражнений</p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">Средне</span>
+                                <span class="text-xs text-gray-500">450 ккал</span>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+
+                <div class="stat-card rounded-xl p-4 card-hover cursor-pointer" onclick="selectProgram('advanced')">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center text-2xl">🔥</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-white">Продвинутый</h4>
+                            <p class="text-gray-400 text-sm">45 мин • 16 упражнений</p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full">Сложно</span>
+                                <span class="text-xs text-gray-500">650 ккал</span>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Focus Areas -->
+            <h3 class="text-lg font-bold text-white mb-3">По группам мышц</h3>
+            <div class="grid grid-cols-3 gap-3">
+                <div class="stat-card rounded-xl p-3 text-center card-hover cursor-pointer" onclick="startFocusWorkout('upper')">
+                    <div class="text-3xl mb-1">💪</div>
+                    <p class="text-xs text-gray-300">Верх тела</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center card-hover cursor-pointer" onclick="startFocusWorkout('core')">
+                    <div class="text-3xl mb-1">🎯</div>
+                    <p class="text-xs text-gray-300">Пресс</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center card-hover cursor-pointer" onclick="startFocusWorkout('lower')">
+                    <div class="text-3xl mb-1">🦵</div>
+                    <p class="text-xs text-gray-300">Ноги</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center card-hover cursor-pointer" onclick="startFocusWorkout('cardio')">
+                    <div class="text-3xl mb-1">❤️</div>
+                    <p class="text-xs text-gray-300">Кардио</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center card-hover cursor-pointer" onclick="startFocusWorkout('stretch')">
+                    <div class="text-3xl mb-1">🧘</div>
+                    <p class="text-xs text-gray-300">Растяжка</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center card-hover cursor-pointer" onclick="startFocusWorkout('full')">
+                    <div class="text-3xl mb-1">🏋️</div>
+                    <p class="text-xs text-gray-300">Всё тело</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workout Screen -->
+        <div id="workoutScreen" class="hidden p-4 slide-in">
+            <div class="flex items-center gap-3 mb-4">
+                <button onclick="goHome()" class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div>
+                    <h2 class="text-lg font-bold text-white" id="workoutTitle">Быстрая тренировка</h2>
+                    <p class="text-gray-400 text-sm" id="workoutSubtitle">Упражнение 1 из 10</p>
+                </div>
+            </div>
+
+            <!-- Exercise Image -->
+            <div id="exerciseImageContainer" class="exercise-img-container mb-4 h-48 flex items-center justify-center">
+                <div id="exerciseImageContent" class="text-center">
+                </div>
+            </div>
+
+            <!-- Timer Circle -->
+            <div class="flex justify-center mb-4">
+                <div class="relative w-48 h-48">
+                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="90" fill="none" stroke="#1e293b" stroke-width="8"/>
+                        <circle id="timerCircle" cx="100" cy="100" r="90" fill="none" stroke="url(#gradient)" stroke-width="8" stroke-linecap="round" 
+                                stroke-dasharray="565.48" stroke-dashoffset="0" class="timer-circle"/>
+                        <defs>
+                            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#10b981"/>
+                                <stop offset="100%" stop-color="#34d399"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <p class="text-4xl font-bold text-white" id="timerDisplay">00:30</p>
+                        <p class="text-gray-400 text-sm mt-1" id="timerLabel">Приготовьтесь</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Exercise -->
+            <div class="text-center mb-4">
+                <h3 class="text-xl font-bold text-white mb-1" id="exerciseName">Бег на месте</h3>
+                <p class="text-gray-400 text-sm" id="exerciseDescription">30 секунд работы • 15 секунд отдых</p>
+                <p class="text-emerald-400 text-xs mt-1" id="exerciseTips">💡 Держите спину ровно</p>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center justify-center gap-6 mb-6">
+                <button onclick="skipExercise()" class="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M4.555 5.169A1 1 0 003 6v8a1 1 0 001.555.832L10 11.162V15a1 1 0 001.555.832l6.89-4.557a1 1 0 000-1.557l-6.89-4.556A1 1 0 0010 6v3.838L4.555 5.169z" transform="rotate(180 10 10)"/></svg>
+                </button>
+                <button id="playPauseBtn" onclick="togglePause()" class="w-20 h-20 rounded-full btn-primary flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                    <svg id="pauseIcon" class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                    <svg id="playIcon" class="w-8 h-8 text-white hidden" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+                </button>
+                <button onclick="nextExercise()" class="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M4.555 5.169A1 1 0 003 6v8a1 1 0 001.555.832L10 11.162V15a1 1 0 001.555.832l6.89-4.557a1 1 0 000-1.557l-6.89-4.556A1 1 0 0010 6v3.838L4.555 5.169z"/></svg>
+                </button>
+            </div>
+
+            <!-- Exercise List -->
+            <div class="stat-card rounded-xl p-4">
+                <h4 class="text-sm font-bold text-gray-400 mb-3">Список упражнений</h4>
+                <div id="exerciseList" class="space-y-2 max-h-40 overflow-y-auto">
+                </div>
+            </div>
+        </div>
+
+        <!-- History Screen -->
+        <div id="historyScreen" class="hidden p-4 slide-in">
+            <h2 class="text-xl font-bold text-white mb-4">История тренировок</h2>
+            
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <div class="stat-card rounded-xl p-3 text-center">
+                    <p class="text-2xl font-bold gradient-text" id="totalWorkouts">12</p>
+                    <p class="text-xs text-gray-400">Тренировок</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center">
+                    <p class="text-2xl font-bold gradient-text" id="totalMinutes">360</p>
+                    <p class="text-xs text-gray-400">Минут</p>
+                </div>
+                <div class="stat-card rounded-xl p-3 text-center">
+                    <p class="text-2xl font-bold gradient-text" id="totalCalories">4800</p>
+                    <p class="text-xs text-gray-400">Ккал</p>
+                </div>
+            </div>
+
+            <div class="stat-card rounded-xl p-4 mb-6">
+                <h3 class="text-sm font-bold text-gray-400 mb-4">Активность за неделю</h3>
+                <div class="flex items-end justify-between h-32" id="weeklyChart"></div>
+            </div>
+
+            <div class="space-y-3" id="workoutLog"></div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settingsScreen" class="hidden p-4 slide-in">
+            <h2 class="text-xl font-bold text-white mb-4">Настройки</h2>
+            
+            <div class="stat-card rounded-xl p-4 mb-4 cursor-pointer hover:bg-slate-800/50 transition" onclick="showSubscription()">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-2xl">💎</div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-white">Подписка Premium</h4>
+                        <p class="text-emerald-400 text-sm">от 129₽/мес • 7 дней бесплатно</p>
+                    </div>
+                    <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </div>
+            </div>
+            
+            <div class="stat-card rounded-xl p-4 mb-4">
+                <h3 class="text-sm font-bold text-gray-400 mb-4">Таймер</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">Время работы</span>
+                        <select id="workDuration" class="bg-slate-800 text-white rounded-lg px-3 py-1 border border-slate-700" onchange="updateSettings()">
+                            <option value="15">15 сек</option>
+                            <option value="20">20 сек</option>
+                            <option value="30" selected>30 сек</option>
+                            <option value="45">45 сек</option>
+                            <option value="60">60 сек</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">Время отдыха</span>
+                        <select id="restDuration" class="bg-slate-800 text-white rounded-lg px-3 py-1 border border-slate-700" onchange="updateSettings()">
+                            <option value="5">5 сек</option>
+                            <option value="10">10 сек</option>
+                            <option value="15" selected>15 сек</option>
+                            <option value="20">20 сек</option>
+                            <option value="30">30 сек</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">Подготовка</span>
+                        <select id="prepDuration" class="bg-slate-800 text-white rounded-lg px-3 py-1 border border-slate-700" onchange="updateSettings()">
+                            <option value="3">3 сек</option>
+                            <option value="5" selected>5 сек</option>
+                            <option value="10">10 сек</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card rounded-xl p-4 mb-4">
+                <h3 class="text-sm font-bold text-gray-400 mb-4">Профиль</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-sm text-gray-400">Ваше имя</label>
+                        <input type="text" id="userName" value="Атлет" class="w-full bg-slate-800 text-white rounded-lg px-3 py-2 border border-slate-700 mt-1" onchange="saveSettings()">
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">Вес (кг)</label>
+                        <input type="number" id="userWeight" value="70" class="w-full bg-slate-800 text-white rounded-lg px-3 py-2 border border-slate-700 mt-1" onchange="saveSettings()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card rounded-xl p-4 mb-4">
+                <h3 class="text-sm font-bold text-gray-400 mb-4">Уведомления</h3>
+                <div class="flex items-center justify-between">
+                    <span class="text-white">Напоминания о тренировке</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="reminderToggle" class="sr-only peer" onchange="saveSettings()">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+            </div>
+
+            <button onclick="resetProgress()" class="w-full py-3 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition">
+                Сбросить прогресс
+            </button>
+        </div>
+
+        <!-- Completion Screen -->
+        <div id="completionScreen" class="hidden p-4 slide-in text-center">
+            <div class="pt-12">
+                <div class="text-7xl mb-4 pulse">🎉</div>
+                <h2 class="text-3xl font-bold text-white mb-2">Отлично!</h2>
+                <p class="text-gray-400 mb-8">Тренировка завершена</p>
+                
+                <div class="grid grid-cols-3 gap-4 mb-8">
+                    <div class="stat-card rounded-xl p-4">
+                        <p class="text-2xl font-bold text-emerald-400" id="completedTime">20</p>
+                        <p class="text-xs text-gray-400">Минут</p>
+                    </div>
+                    <div class="stat-card rounded-xl p-4">
+                        <p class="text-2xl font-bold text-teal-400" id="completedCalories">240</p>
+                        <p class="text-xs text-gray-400">Ккал</p>
+                    </div>
+                    <div class="stat-card rounded-xl p-4">
+                        <p class="text-2xl font-bold text-green-400" id="completedExercises">10</p>
+                        <p class="text-xs text-gray-400">Упражнений</p>
+                    </div>
+                </div>
+
+                <button onclick="goHome()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg shadow-emerald-500/30 mb-3">
+                    На главную
+                </button>
+                <button onclick="repeatWorkout()" class="w-full py-3 rounded-xl bg-slate-800 text-gray-300 hover:bg-slate-700 transition">
+                    Повторить тренировку
+                </button>
+            </div>
+        </div>
+
+        <!-- Subscription Modal -->
+        <div id="subscriptionModal" class="hidden fixed inset-0 z-50 flex items-end justify-center">
+            <div class="modal-overlay absolute inset-0 bg-black/70" onclick="closeSubscription()"></div>
+            <div class="modal-content relative bg-slate-900 rounded-t-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                <!-- Close button -->
+                <button onclick="closeSubscription()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center z-10">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+
+                <div class="p-6">
+                    <!-- Trial Info -->
+                    <div class="gradient-bg rounded-2xl p-4 mb-6 text-center">
+                        <div class="text-3xl mb-2">🎁</div>
+                        <h3 class="text-xl font-bold text-white mb-1">Попробуйте бесплатно!</h3>
+                        <p class="text-emerald-100 text-sm">При регистрации — <span class="font-bold text-white">7 дней бесплатно</span></p>
+                        <p class="text-emerald-200 text-xs mt-1">Без регистрации — <span class="font-bold">1 день бесплатно</span></p>
+                    </div>
+
+                    <h2 class="text-2xl font-bold text-white mb-1 text-center">Выберите подписку</h2>
+                    <p class="text-gray-400 text-sm text-center mb-6">Все тренировки, без ограничений</p>
+
+                    <!-- Plans -->
+                    <div class="space-y-3 mb-6">
+                        <!-- Monthly -->
+                        <div class="plan-card stat-card rounded-xl p-4 cursor-pointer" onclick="selectPlan('monthly')" id="plan-monthly">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-lg">📅</div>
+                                    <div>
+                                        <h4 class="font-bold text-white">1 месяц</h4>
+                                        <p class="text-gray-400 text-xs">Ежемесячная оплата</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-xl font-bold text-white">129₽</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs bg-slate-800 text-gray-400 px-2 py-0.5 rounded-full">Базовая цена</span>
+                            </div>
+                        </div>
+
+                        <!-- 6 Months -->
+                        <div class="plan-card popular rounded-xl p-4 cursor-pointer" onclick="selectPlan('semiannual')" id="plan-semiannual">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-lg">🌟</div>
+                                    <div>
+                                        <h4 class="font-bold text-white">6 месяцев</h4>
+                                        <p class="text-gray-400 text-xs">116₽ / месяц</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-xl font-bold text-white">700₽</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">Экономия 10%</span>
+                                <span class="text-xs text-gray-500">Экономия 74₽</span>
+                            </div>
+                        </div>
+
+                        <!-- 12 Months -->
+                        <div class="plan-card rounded-xl p-4 cursor-pointer" onclick="selectPlan('annual')" id="plan-annual">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center text-lg">👑</div>
+                                    <div>
+                                        <h4 class="font-bold text-white">12 месяцев</h4>
+                                        <p class="text-gray-400 text-xs">100₽ / месяц</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-xl font-bold text-white">1200₽</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full font-semibold">Экономия 22%</span>
+                                <span class="text-xs text-gray-500">Экономия 348₽</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Features -->
+                    <div class="stat-card rounded-xl p-4 mb-6">
+                        <h4 class="font-bold text-white mb-3 text-sm">Что включено:</h4>
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-2 text-sm text-gray-300">
+                                <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Все программы тренировок
+                            </div>
+                            <div class="flex items-center gap-2 text-sm text-gray-300">
+                                <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Иллюстрации техники выполнения
+                            </div>
+                            <div class="flex items-center gap-2 text-sm text-gray-300">
+                                <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Статистика и прогресс
+                            </div>
+                            <div class="flex items-center gap-2 text-sm text-gray-300">
+                                <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Персональные настройки
+                            </div>
+                            <div class="flex items-center gap-2 text-sm text-gray-300">
+                                <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Отмена в любой момент
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Button -->
+                    <button onclick="processPayment()" id="payBtn" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg shadow-emerald-500/30 mb-3">
+                        Начать бесплатно
+                    </button>
+                    <p class="text-gray-500 text-xs text-center">Отмена в любой момент • Безопасная оплата</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Modal -->
+        <div id="paymentModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div class="modal-overlay absolute inset-0 bg-black/80" onclick="closePayment()"></div>
+            <div class="modal-content relative bg-slate-900 rounded-2xl w-full max-w-sm p-6">
+                <button onclick="closePayment()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+
+                <div class="text-center mb-6">
+                    <div class="text-4xl mb-2">💳</div>
+                    <h3 class="text-xl font-bold text-white">Оплата подписки</h3>
+                    <p class="text-gray-400 text-sm mt-1" id="paymentPlanInfo">1 месяц — 129₽</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-sm text-gray-400">Номер карты</label>
+                        <input type="text" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19" class="w-full bg-slate-800 text-white rounded-xl px-4 py-3 border border-slate-700 mt-1 focus:border-emerald-500 focus:outline-none" oninput="formatCardNumber(this)">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-sm text-gray-400">Срок</label>
+                            <input type="text" id="cardExpiry" placeholder="ММ/ГГ" maxlength="5" class="w-full bg-slate-800 text-white rounded-xl px-4 py-3 border border-slate-700 mt-1 focus:border-emerald-500 focus:outline-none" oninput="formatExpiry(this)">
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-400">CVV</label>
+                            <input type="password" id="cardCVV" placeholder="•••" maxlength="3" class="w-full bg-slate-800 text-white rounded-xl px-4 py-3 border border-slate-700 mt-1 focus:border-emerald-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">Имя на карте</label>
+                        <input type="text" id="cardName" placeholder="IVAN IVANOV" class="w-full bg-slate-800 text-white rounded-xl px-4 py-3 border border-slate-700 mt-1 focus:border-emerald-500 focus:outline-none uppercase">
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <button onclick="confirmPayment()" id="confirmPayBtn" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg shadow-emerald-500/30">
+                        Оплатить <span id="paymentAmount">129₽</span>
+                    </button>
+                    <p class="text-gray-500 text-xs text-center mt-2">7 дней пробного периода, затем списание</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Modal -->
+        <div id="successModal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4">
+            <div class="modal-overlay absolute inset-0 bg-black/80"></div>
+            <div class="modal-content relative bg-slate-900 rounded-2xl w-full max-w-sm p-6 text-center">
+                <div class="text-6xl mb-4">✅</div>
+                <h3 class="text-2xl font-bold text-white mb-2">Оплата успешна!</h3>
+                <p class="text-gray-400 mb-6">Ваша подписка активирована. Приятных тренировок!</p>
+                <button onclick="closeSuccess()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg">
+                    Отлично!
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 z-50">
+            <div class="max-w-lg mx-auto flex justify-around py-3">
+                <button class="nav-item active relative flex flex-col items-center gap-1 text-gray-500 hover:text-emerald-400 transition" data-screen="home" onclick="navigateTo('home')">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span class="text-xs">Главная</span>
+                </button>
+                <button class="nav-item relative flex flex-col items-center gap-1 text-gray-500 hover:text-emerald-400 transition" data-screen="history" onclick="navigateTo('history')">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span class="text-xs">История</span>
+                </button>
+                <button class="nav-item relative flex flex-col items-center gap-1 text-gray-500 hover:text-emerald-400 transition" data-screen="settings" onclick="navigateTo('settings')">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="text-xs">Настройки</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        // ==================== EXERCISE SVG ILLUSTRATIONS ====================
+        const exerciseSVGs = {
+            'Приседания': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs>
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Person squatting -->
+                <circle cx="150" cy="50" r="15" fill="url(#g1)"/>
+                <line x1="150" y1="65" x2="150" y2="110" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="150" y1="80" x2="120" y2="100" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="150" y1="80" x2="180" y2="100" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="150" y1="110" x2="120" y2="145" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="150" y1="110" x2="180" y2="145" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="120" y1="145" x2="110" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="180" y1="145" x2="190" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Arrow -->
+                <path d="M220 80 Q240 100 220 120" stroke="#fbbf24" stroke-width="2" fill="none"/>
+                <polygon points="220,125 215,115 225,115" fill="#fbbf24"/>
+                <text x="240" y="100" fill="#fbbf24" font-size="10">↓</text>
+                <!-- Tips -->
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Спина прямая • Колени не выходят за носки</text>
+            </svg>`,
+            'Отжимания': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Person pushup position -->
+                <circle cx="220" cy="60" r="13" fill="#34d399"/>
+                <line x1="220" y1="73" x2="140" y2="110" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="140" y1="110" x2="80" y2="110" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="140" y1="110" x2="120" y2="140" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="120" y1="140" x2="115" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="220" y1="73" x2="200" y2="100" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="200" y1="100" x2="195" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Body alignment line -->
+                <line x1="80" y1="100" x2="230" y2="55" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+                <text x="160" y="80" fill="#fbbf24" font-size="10">Тело — прямая линия</text>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Руки на ширине плеч • Не прогибайте поясницу</text>
+            </svg>`,
+            'Планка': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <circle cx="230" cy="85" r="13" fill="#34d399"/>
+                <line x1="230" y1="98" x2="140" y2="115" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="140" y1="115" x2="70" y2="115" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="140" y1="115" x2="130" y2="145" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="130" y1="145" x2="125" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="230" y1="98" x2="210" y2="125" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="210" y1="125" x2="200" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="70" y1="105" x2="240" y2="80" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+                <text x="140" y="75" fill="#fbbf24" font-size="10">Напрягите пресс</text>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">На предплечьях • Тело ровное • Не поднимайте таз</text>
+            </svg>`,
+            'Выпады вперёд': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <circle cx="150" cy="40" r="13" fill="#34d399"/>
+                <line x1="150" y1="53" x2="150" y2="95" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="150" y1="95" x2="110" y2="140" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="110" y1="140" x2="100" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="150" y1="95" x2="190" y2="130" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="190" y1="130" x2="195" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="150" y1="70" x2="120" y2="85" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="150" y1="70" x2="180" y2="85" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Arrow -->
+                <path d="M200 130 L210 155" stroke="#fbbf24" stroke-width="2"/>
+                <polygon points="210,160 205,150 215,150" fill="#fbbf24"/>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Колено 90° • Спина прямая • Шаг широкий</text>
+            </svg>`,
+            'Берпи': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Phase 1: standing -->
+                <circle cx="60" cy="50" r="8" fill="#34d399"/>
+                <line x1="60" y1="58" x2="60" y2="90" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="60" y1="90" x2="50" y2="115" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="60" y1="90" x2="70" y2="115" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="50" y1="115" x2="45" y2="135" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="70" y1="115" x2="75" y2="135" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <!-- Phase 2: plank -->
+                <circle cx="150" cy="100" r="6" fill="#34d399"/>
+                <line x1="156" y1="103" x2="190" y2="115" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="190" y1="115" x2="220" y2="115" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="190" y1="115" x2="180" y2="135" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="180" y1="135" x2="175" y2="155" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="156" y1="103" x2="140" y2="120" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="140" y1="120" x2="135" y2="155" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <!-- Phase 3: jump -->
+                <circle cx="250" cy="40" r="8" fill="#34d399"/>
+                <line x1="250" y1="48" x2="250" y2="80" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="250" y1="55" x2="235" y2="45" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="250" y1="55" x2="265" y2="45" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="250" y1="80" x2="240" y2="100" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="250" y1="80" x2="260" y2="100" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="240" y1="100" x2="235" y2="120" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <line x1="260" y1="100" x2="265" y2="120" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                <!-- Arrows between phases -->
+                <text x="95" y="90" fill="#fbbf24" font-size="16">→</text>
+                <text x="215" y="90" fill="#fbbf24" font-size="16">→</text>
+                <!-- Labels -->
+                <text x="60" y="150" text-anchor="middle" fill="#a7f3d0" font-size="8">1. Стоя</text>
+                <text x="175" y="170" text-anchor="middle" fill="#a7f3d0" font-size="8">2. Упор</text>
+                <text x="250" y="145" text-anchor="middle" fill="#a7f3d0" font-size="8">3. Прыжок</text>
+            </svg>`,
+            'Скалолаз': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Plank position with knee movement -->
+                <circle cx="220" cy="80" r="12" fill="#34d399"/>
+                <line x1="220" y1="92" x2="150" y2="110" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="150" y1="110" x2="80" y2="110" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <!-- Right leg extended -->
+                <line x1="150" y1="110" x2="120" y2="145" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="120" y1="145" x2="115" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Left leg coming forward -->
+                <line x1="150" y1="110" x2="170" y2="130" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <line x1="170" y1="130" x2="160" y2="155" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <!-- Arms -->
+                <line x1="220" y1="92" x2="200" y2="120" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="200" y1="120" x2="195" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Movement arrow -->
+                <path d="M175 125 Q155 120 135 135" stroke="#fbbf24" stroke-width="2" fill="none" stroke-dasharray="4,3"/>
+                <polygon points="130,140 135,130 140,138" fill="#fbbf24"/>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Колено к груди • Быстрая смена ног • Таз не поднимать</text>
+            </svg>`,
+            'Джампинг Джек': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Jumping position -->
+                <circle cx="150" cy="45" r="13" fill="#34d399"/>
+                <line x1="150" y1="58" x2="150" y2="100" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <!-- Arms spread -->
+                <line x1="150" y1="75" x2="95" y2="50" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="150" y1="75" x2="205" y2="50" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Legs spread -->
+                <line x1="150" y1="100" x2="105" y2="145" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="150" y1="100" x2="195" y2="145" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="105" y1="145" x2="95" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="195" y1="145" x2="205" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Motion lines -->
+                <line x1="70" y1="45" x2="55" y2="35" stroke="#fbbf24" stroke-width="1.5"/>
+                <line x1="230" y1="45" x2="245" y2="35" stroke="#fbbf24" stroke-width="1.5"/>
+                <line x1="90" y1="155" x2="75" y2="165" stroke="#fbbf24" stroke-width="1.5"/>
+                <line x1="210" y1="155" x2="225" y2="165" stroke="#fbbf24" stroke-width="1.5"/>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Руки и ноги одновременно • Мягкое приземление</text>
+            </svg>`,
+            'Бег на месте': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Running person -->
+                <circle cx="140" cy="40" r="14" fill="#34d399"/>
+                <line x1="140" y1="54" x2="145" y2="95" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="145" y1="95" x2="160" y2="130" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="160" y1="130" x2="165" y2="160" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="145" y1="95" x2="120" y2="115" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="120" y1="115" x2="115" y2="145" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="145" y1="70" x2="165" y2="60" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <line x1="145" y1="70" x2="125" y2="80" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Motion arrows -->
+                <path d="M170 155 Q180 140 175 130" stroke="#fbbf24" stroke-width="2" fill="none"/>
+                <polygon points="175,125 170,135 180,135" fill="#fbbf24"/>
+                <text x="190" y="145" fill="#fbbf24" font-size="10">↑</text>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Колени высоко • Быстрый темп • Дышите ровно</text>
+            </svg>`,
+            'Русский твист': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Seated twisting person -->
+                <circle cx="170" cy="70" r="12" fill="#34d399"/>
+                <line x1="170" y1="82" x2="155" y2="120" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <!-- Legs up -->
+                <line x1="155" y1="120" x2="110" y2="115" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="110" y1="115" x2="80" y2="130" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Arms twisting -->
+                <line x1="170" y1="95" x2="200" y2="85" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <line x1="170" y1="95" x2="190" y2="105" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <!-- Twist arrow -->
+                <path d="M200 75 Q220 90 200 105" stroke="#fbbf24" stroke-width="2" fill="none"/>
+                <text x="220" y="95" fill="#fbbf24" font-size="12">↻</text>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Спина прямая • Ноги на весу • Поворот корпуса</text>
+            </svg>`,
+            'Подъём ног лёжа': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Person lying down with legs up -->
+                <circle cx="80" cy="120" r="12" fill="#34d399"/>
+                <line x1="80" y1="132" x2="160" y2="130" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <!-- Legs raised -->
+                <line x1="160" y1="130" x2="210" y2="80" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                <line x1="160" y1="130" x2="200" y2="90" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <!-- Arrow showing movement -->
+                <path d="M195 110 Q200 95 205 80" stroke="#fbbf24" stroke-width="2" fill="none"/>
+                <polygon points="208,75 200,85 210,85" fill="#fbbf24"/>
+                <!-- Hands under back -->
+                <line x1="80" y1="132" x2="60" y2="145" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Поясница прижата • Медленный подъём • Не качайтесь</text>
+            </svg>`,
+            'Ягодичный мост': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <!-- Person doing glute bridge -->
+                <circle cx="75" cy="125" r="11" fill="#34d399"/>
+                <line x1="75" y1="136" x2="140" y2="120" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <!-- Legs bent, feet on ground -->
+                <line x1="140" y1="120" x2="190" y2="145" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+                <line x1="190" y1="145" x2="195" y2="170" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <!-- Bridge position with raised hips -->
+                <line x1="140" y1="120" x2="180" y2="95" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                <line x1="180" y1="95" x2="220" y2="120" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                <line x1="220" y1="120" x2="240" y2="170" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+                <!-- Arrow up -->
+                <path d="M180 115 L180 85" stroke="#fbbf24" stroke-width="2"/>
+                <polygon points="180,80 175,90 185,90" fill="#fbbf24"/>
+                <!-- Arms -->
+                <line x1="90" y1="130" x2="70" y2="150" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Таз вверх • Сжимайте ягодицы • Плечи на полу</text>
+            </svg>`,
+            'default': `<svg viewBox="0 0 300 200" class="w-full h-40">
+                <rect width="300" height="200" fill="#064e3b" rx="12"/>
+                <text x="150" y="20" text-anchor="middle" fill="#10b981" font-size="11" font-weight="bold">ПРАВИЛЬНАЯ ТЕХНИКА</text>
+                <line x1="50" y1="170" x2="250" y2="170" stroke="#10b981" stroke-width="2"/>
+                <circle cx="150" cy="50" r="20" fill="#34d399" opacity="0.5"/>
+                <text x="150" y="105" text-anchor="middle" fill="#a7f3d0" font-size="40">🏋️</text>
+                <text x="150" y="140" text-anchor="middle" fill="#10b981" font-size="10">Следите за техникой</text>
+                <rect x="30" y="175" width="240" height="20" rx="4" fill="#059669" opacity="0.3"/>
+                <text x="150" y="189" text-anchor="middle" fill="#a7f3d0" font-size="9">Дышите ровно • Контролируйте движение</text>
+            </svg>`
+        };
+
+        const exerciseTips = {
+            'Приседания': '💡 Спина прямая, колени не выходят за носки',
+            'Отжимания': '💡 Тело — прямая линия, не прогибайте поясницу',
+            'Планка': '💡 Напрягите пресс, не поднимайте таз',
+            'Выпады вперёд': '💡 Колено 90°, спина прямая, шаг широкий',
+            'Выпады назад': '💡 Колено задней ноги почти касается пола',
+            'Берпи': '💡 Приземляйтесь мягко, руки на ширине плеч',
+            'Скалолаз': '💡 Колено к груди, быстрая смена ног',
+            'Джампинг Джек': '💡 Руки и ноги одновременно, мягкое приземление',
+            'Бег на месте': '💡 Колени высоко, быстрый темп, дышите ровно',
+            'Русский твист': '💡 Спина прямая, ноги на весу, поворот корпуса',
+            'Подъём ног лёжа': '💡 Поясница прижата к полу, медленный подъём',
+            'Ягодичный мост': '💡 Таз вверх, сжимайте ягодицы в верхней точке',
+            'Боковая планка (Л)': '💡 Тело — прямая линия, таз не провисает',
+            'Боковая планка (П)': '💡 Тело — прямая линия, таз не провисает',
+            'Боксёрские удары': '💡 Вращайте корпус, не только руки',
+            'Велосипед (пресс)': '💡 Локоть к противоположному колену',
+            'Приседания с прыжком': '💡 Приземляйтесь мягко на согнутые ноги',
+            'Приседания сумо': '💡 Ноги шире плеч, носки наружу',
+            'V-складка': '💡 Руки тянутся к ногам, спина прямая',
+            'Мёртвый жук': '💡 Поясница прижата, противоположные рука и нога',
+            'Стульчик у стены': '💡 Бёдра параллельны полу, колени 90°',
+            'Подъём на носки': '💡 Медленный подъём, пауза в верхней точке',
+            'Боковые выпады (Л)': '💡 Отводите таз назад, колено не выходит за носок',
+            'Боковые выпады (П)': '💡 Отводите таз назад, колено не выходит за носок',
+            'Прыжки в приседе': '💡 Глубокий присед, взрывной прыжок',
+            'Высокие колени': '💡 Колени до уровня пояса, быстрый темп',
+            'Прыжки в стороны': '💡 Мягкое приземление, колени слегка согнуты',
+            'Прыжки звезда': '💡 Максимальный размах рук и ног',
+            'Лестница (вверх-вниз)': '💡 Быстрые шаги, имитируйте лестницу',
+            'Спринт на месте': '💡 Максимальная скорость, корпус слегка вперёд',
+            'Отжимания от колен': '💡 Колени на полу, тело прямое от колен до головы',
+            'Отжимания широкие': '💡 Руки шире плеч, нагрузка на грудь',
+            'Обратные отжимания': '💡 Используйте стул, локти назад',
+            'Планка на предплечьях': '💡 Предплечья параллельны, локти под плечами',
+            'Отжимания с паузой': '💡 Пауза 2 сек в нижней точке',
+            'Планка с касанием плеч': '💡 Минимальное раскачивание, касайтесь противоположного плеча',
+            'Алмазные отжимания': '💡 Пальцы вместе, локти прижаты к корпусу',
+            'Пайк-отжимания': '💡 Таз вверх, голова между руками',
+            'Скручивания': '💡 Не тяните шею, работайте прессом',
+            'Повороты корпуса сидя': '💡 Плавные движения, полный разворот',
+            'Поза бабочки': '💡 Стопы вместе, колени к полу',
+            'Поза кошки-коровы': '💡 Прогиб и скругление спины на выдохе',
+            'Поза ребёнка': '💡 Лоб на полу, руки вытянуты вперёд',
+            'Наклон к ногам': '💡 Не сгибайте колени, тянитесь к полу',
+            'Растяжка квадрицепса (Л)': '💡 Стойте на одной ноге, колено смотрит вниз',
+            'Растяжка квадрицепса (П)': '💡 Стойте на одной ноге, колено смотрит вниз',
+            'Растяжка грудных': '💡 Рука на стене, поворот корпуса',
+            'default': '💡 Держите спину ровно, дышите ровно'
+        };
+
+        // ==================== DATA ====================
+        const exerciseDatabase = {
+            warmup: [
+                { name: 'Марш на месте', icon: '🚶', duration: 30, calPerMin: 4 },
+                { name: 'Круговые движения руками', icon: '🔄', duration: 30, calPerMin: 3 },
+                { name: 'Наклоны в стороны', icon: '↔️', duration: 30, calPerMin: 4 },
+                { name: 'Вращения корпусом', icon: '🌀', duration: 30, calPerMin: 3 }
+            ],
+            beginner: [
+                { name: 'Приседания', icon: '🏋️', duration: 30, calPerMin: 8 },
+                { name: 'Отжимания от колен', icon: '💪', duration: 30, calPerMin: 7 },
+                { name: 'Планка', icon: '🧘', duration: 30, calPerMin: 5 },
+                { name: 'Выпады вперёд', icon: '🦵', duration: 30, calPerMin: 8 },
+                { name: 'Подъём ног лёжа', icon: '🦿', duration: 30, calPerMin: 6 },
+                { name: 'Ягодичный мост', icon: '🍑', duration: 30, calPerMin: 7 },
+                { name: 'Боксёрские удары', icon: '🥊', duration: 30, calPerMin: 9 },
+                { name: 'Скалолаз (медленно)', icon: '🧗', duration: 30, calPerMin: 7 }
+            ],
+            intermediate: [
+                { name: 'Приседания с прыжком', icon: '🦘', duration: 30, calPerMin: 10 },
+                { name: 'Отжимания', icon: '💪', duration: 30, calPerMin: 8 },
+                { name: 'Планка', icon: '🧘', duration: 45, calPerMin: 5 },
+                { name: 'Выпады назад', icon: '🦵', duration: 30, calPerMin: 8 },
+                { name: 'Скалолаз', icon: '🧗', duration: 30, calPerMin: 10 },
+                { name: 'Берпи (упрощённые)', icon: '🤸', duration: 30, calPerMin: 12 },
+                { name: 'Русский твист', icon: '🌀', duration: 30, calPerMin: 7 },
+                { name: 'Велосипед (пресс)', icon: '🚴', duration: 30, calPerMin: 8 },
+                { name: 'Боковая планка (Л)', icon: '📐', duration: 30, calPerMin: 5 },
+                { name: 'Боковая планка (П)', icon: '📐', duration: 30, calPerMin: 5 },
+                { name: 'Приседания сумо', icon: '🏋️', duration: 30, calPerMin: 8 },
+                { name: 'Джампинг Джек', icon: '⭐', duration: 30, calPerMin: 10 }
+            ],
+            advanced: [
+                { name: 'Берпи', icon: '🤸', duration: 30, calPerMin: 14 },
+                { name: 'Отжимания с хлопком', icon: '👏', duration: 30, calPerMin: 10 },
+                { name: 'Пистолет (Л)', icon: '🦵', duration: 30, calPerMin: 12 },
+                { name: 'Пистолет (П)', icon: '🦵', duration: 30, calPerMin: 12 },
+                { name: 'Планка с касанием плеч', icon: '🧘', duration: 30, calPerMin: 7 },
+                { name: 'Прыжки в приседе', icon: '🦘', duration: 30, calPerMin: 12 },
+                { name: 'Подъём ног в висе', icon: '🦿', duration: 30, calPerMin: 8 },
+                { name: 'Альпинист кросс', icon: '🧗', duration: 30, calPerMin: 11 },
+                { name: 'Отжимания в стойке', icon: '🙃', duration: 30, calPerMin: 10 },
+                { name: 'Джампинг Джек', icon: '⭐', duration: 30, calPerMin: 10 },
+                { name: 'V-складка', icon: '📐', duration: 30, calPerMin: 8 },
+                { name: 'Спринт на месте', icon: '🏃', duration: 30, calPerMin: 14 },
+                { name: 'Боковые прыжки', icon: '↔️', duration: 30, calPerMin: 10 },
+                { name: 'Скручивания велосипед', icon: '🚴', duration: 30, calPerMin: 8 },
+                { name: 'Выпады с прыжком', icon: '🦵', duration: 30, calPerMin: 12 },
+                { name: 'Планка (финиш)', icon: '🧘', duration: 60, calPerMin: 5 }
+            ],
+            upper: [
+                { name: 'Отжимания', icon: '💪', duration: 30, calPerMin: 8 },
+                { name: 'Отжимания широкие', icon: '👐', duration: 30, calPerMin: 8 },
+                { name: 'Обратные отжимания', icon: '🪑', duration: 30, calPerMin: 7 },
+                { name: 'Планка на предплечьях', icon: '🧘', duration: 45, calPerMin: 5 },
+                { name: 'Отжимания с паузой', icon: '⏸️', duration: 30, calPerMin: 9 },
+                { name: 'Планка с касанием плеч', icon: '👆', duration: 30, calPerMin: 7 },
+                { name: 'Алмазные отжимания', icon: '💎', duration: 30, calPerMin: 9 },
+                { name: 'Пайк-отжимания', icon: '🔺', duration: 30, calPerMin: 8 }
+            ],
+            core: [
+                { name: 'Скручивания', icon: '🔄', duration: 30, calPerMin: 6 },
+                { name: 'Велосипед (пресс)', icon: '🚴', duration: 30, calPerMin: 8 },
+                { name: 'Планка', icon: '🧘', duration: 45, calPerMin: 5 },
+                { name: 'Подъём ног лёжа', icon: '🦿', duration: 30, calPerMin: 7 },
+                { name: 'Русский твист', icon: '🌀', duration: 30, calPerMin: 7 },
+                { name: 'Боковая планка (Л)', icon: '📐', duration: 30, calPerMin: 5 },
+                { name: 'Боковая планка (П)', icon: '📐', duration: 30, calPerMin: 5 },
+                { name: 'V-складка', icon: '📐', duration: 30, calPerMin: 8 },
+                { name: 'Скалолаз', icon: '🧗', duration: 30, calPerMin: 10 },
+                { name: 'Мёртвый жук', icon: '🪲', duration: 30, calPerMin: 5 }
+            ],
+            lower: [
+                { name: 'Приседания', icon: '🏋️', duration: 30, calPerMin: 8 },
+                { name: 'Выпады вперёд (Л)', icon: '🦵', duration: 30, calPerMin: 8 },
+                { name: 'Выпады вперёд (П)', icon: '🦵', duration: 30, calPerMin: 8 },
+                { name: 'Приседания сумо', icon: '🏋️', duration: 30, calPerMin: 8 },
+                { name: 'Ягодичный мост', icon: '🍑', duration: 30, calPerMin: 7 },
+                { name: 'Стульчик у стены', icon: '🪑', duration: 45, calPerMin: 5 },
+                { name: 'Подъём на носки', icon: '🦶', duration: 30, calPerMin: 4 },
+                { name: 'Боковые выпады (Л)', icon: '↔️', duration: 30, calPerMin: 8 },
+                { name: 'Боковые выпады (П)', icon: '↔️', duration: 30, calPerMin: 8 },
+                { name: 'Прыжки в приседе', icon: '🦘', duration: 30, calPerMin: 12 }
+            ],
+            cardio: [
+                { name: 'Джампинг Джек', icon: '⭐', duration: 30, calPerMin: 10 },
+                { name: 'Бег на месте', icon: '🏃', duration: 30, calPerMin: 10 },
+                { name: 'Берпи', icon: '🤸', duration: 30, calPerMin: 14 },
+                { name: 'Высокие колени', icon: '🦵', duration: 30, calPerMin: 12 },
+                { name: 'Боксёрские удары', icon: '🥊', duration: 30, calPerMin: 9 },
+                { name: 'Прыжки в стороны', icon: '↔️', duration: 30, calPerMin: 10 },
+                { name: 'Скалолаз', icon: '🧗', duration: 30, calPerMin: 10 },
+                { name: 'Прыжки звезда', icon: '🌟', duration: 30, calPerMin: 11 },
+                { name: 'Лестница (вверх-вниз)', icon: '🪜', duration: 30, calPerMin: 10 },
+                { name: 'Спринт на месте', icon: '💨', duration: 30, calPerMin: 14 }
+            ],
+            stretch: [
+                { name: 'Наклон к ногам', icon: '🙆', duration: 45, calPerMin: 2 },
+                { name: 'Поза бабочки', icon: '🦋', duration: 45, calPerMin: 2 },
+                { name: 'Поза кошки-коровы', icon: '🐈', duration: 45, calPerMin: 2 },
+                { name: 'Растяжка квадрицепса (Л)', icon: '🦵', duration: 30, calPerMin: 2 },
+                { name: 'Растяжка квадрицепса (П)', icon: '🦵', duration: 30, calPerMin: 2 },
+                { name: 'Поза ребёнка', icon: '🧒', duration: 45, calPerMin: 2 },
+                { name: 'Повороты корпуса сидя', icon: '🔄', duration: 45, calPerMin: 2 },
+                { name: 'Растяжка грудных', icon: '🤗', duration: 45, calPerMin: 2 }
+            ]
+        };
+
+        // ==================== STATE ====================
+        let currentScreen = 'home';
+        let currentWorkout = null;
+        let currentExerciseIndex = 0;
+        let isResting = false;
+        let isPaused = false;
+        let timerInterval = null;
+        let timeRemaining = 0;
+        let totalTime = 0;
+        let exercisesCompleted = 0;
+        let totalCaloriesBurned = 0;
+        let selectedPlan = 'semiannual';
+        let isRegistered = true;
+        
+        let settings = {
+            workDuration: 30,
+            restDuration: 15,
+            prepDuration: 5,
+            userName: 'Атлет',
+            userWeight: 70,
+            reminder: false,
+            subscribed: false,
+            trialEnd: null
+        };
+
+        let stats = {
+            totalWorkouts: 12,
+            totalMinutes: 360,
+            totalCalories: 4800,
+            streak: 5,
+            weekWorkouts: 3,
+            history: []
+        };
+
+        const plans = {
+            monthly: { name: '1 месяц', price: 129, monthlyPrice: 129, savings: 0, savingsPercent: 0 },
+            semiannual: { name: '6 месяцев', price: 700, monthlyPrice: 116, savings: 74, savingsPercent: 10 },
+            annual: { name: '12 месяцев', price: 1200, monthlyPrice: 100, savings: 348, savingsPercent: 22 }
+        };
+
+        // ==================== INIT ====================
+        function init() {
+            loadSettings();
+            loadStats();
+            updateUI();
+            renderWeeklyChart();
+            renderWorkoutLog();
+            selectPlan('semiannual');
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('fithome_settings');
+            if (saved) {
+                settings = JSON.parse(saved);
+                document.getElementById('workDuration').value = settings.workDuration;
+                document.getElementById('restDuration').value = settings.restDuration;
+                document.getElementById('prepDuration').value = settings.prepDuration;
+                document.getElementById('userName').value = settings.userName;
+                document.getElementById('userWeight').value = settings.userWeight;
+                document.getElementById('reminderToggle').checked = settings.reminder;
+            }
+            
+            // Check trial status
+            const today = new Date();
+            if (settings.trialEnd) {
+                const trialEnd = new Date(settings.trialEnd);
+                if (today > trialEnd) {
+                    settings.subscribed = false;
+                }
+            }
+            
+            if (isRegistered && !settings.trialEnd) {
+                const trialEnd = new Date();
+                trialEnd.setDate(trialEnd.getDate() + 7);
+                settings.trialEnd = trialEnd.toISOString();
+                document.getElementById('trialText').textContent = '7 дней бесплатно';
+            } else if (!isRegistered && !settings.trialEnd) {
+                const trialEnd = new Date();
+                trialEnd.setDate(trialEnd.getDate() + 1);
+                settings.trialEnd = trialEnd.toISOString();
+                document.getElementById('trialText').textContent = '1 день бесплатно';
+            }
+        }
+
+        function saveSettings() {
+            settings.workDuration = parseInt(document.getElementById('workDuration').value);
+            settings.restDuration = parseInt(document.getElementById('restDuration').value);
+            settings.prepDuration = parseInt(document.getElementById('prepDuration').value);
+            settings.userName = document.getElementById('userName').value || 'Атлет';
+            settings.userWeight = parseInt(document.getElementById('userWeight').value) || 70;
+            settings.reminder = document.getElementById('reminderToggle').checked;
+            localStorage.setItem('fithome_settings', JSON.stringify(settings));
+        }
+
+        function loadStats() {
+            const saved = localStorage.getItem('fithome_stats');
+            if (saved) {
+                stats = JSON.parse(saved);
+            }
+            document.getElementById('streakCount').textContent = '🔥 ' + stats.streak;
+            document.getElementById('totalWorkouts').textContent = stats.totalWorkouts;
+            document.getElementById('totalMinutes').textContent = stats.totalMinutes;
+            document.getElementById('totalCalories').textContent = stats.totalCalories;
+        }
+
+        function saveStats() {
+            localStorage.setItem('fithome_stats', JSON.stringify(stats));
+        }
+
+        function updateUI() {
+            document.getElementById('weekProgress').textContent = stats.weekWorkouts + '/5 тренировок';
+            document.getElementById('weekProgressBar').style.width = (stats.weekWorkouts / 5 * 100) + '%';
+            
+            if (settings.subscribed) {
+                document.getElementById('trialBanner').classList.add('hidden');
+            }
+        }
+
+        // ==================== NAVIGATION ====================
+        function navigateTo(screen) {
+            if (timerInterval && screen !== 'workout') return;
+            
+            document.querySelectorAll('[id$="Screen"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(screen + 'Screen').classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.nav-item[data-screen="${screen}"]`).classList.add('active');
+            
+            currentScreen = screen;
+            
+            if (screen === 'history') {
+                renderWeeklyChart();
+                renderWorkoutLog();
+            }
+        }
+
+        function goHome() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            isPaused = false;
+            currentWorkout = null;
+            navigateTo('home');
+        }
+
+        // ==================== WORKOUT ====================
+        function showQuickStart() {
+            startWorkout(exerciseDatabase.intermediate.slice(0, 8), 'Быстрая тренировка', 'Всё тело');
+        }
+
+        function selectProgram(level) {
+            const exercises = exerciseDatabase[level];
+            const names = {
+                beginner: 'Начинающий',
+                intermediate: 'Средний',
+                advanced: 'Продвинутый'
+            };
+            const subtitles = {
+                beginner: '15 мин • Лёгкая нагрузка',
+                intermediate: '30 мин • Средняя нагрузка',
+                advanced: '45 мин • Высокая нагрузка'
+            };
+            startWorkout(exercises, names[level], subtitles[level]);
+        }
+
+        function startFocusWorkout(focus) {
+            const names = {
+                upper: 'Верх тела',
+                core: 'Пресс',
+                lower: 'Ноги',
+                cardio: 'Кардио',
+                stretch: 'Растяжка',
+                full: 'Всё тело'
+            };
+            const exercises = exerciseDatabase[focus] || exerciseDatabase.full;
+            startWorkout(exercises, names[focus], 'Специальная тренировка');
+        }
+
+        function startWorkout(exercises, title, subtitle) {
+            currentWorkout = {
+                exercises: JSON.parse(JSON.stringify(exercises)),
+                title: title,
+                subtitle: subtitle
+            };
+            currentExerciseIndex = 0;
+            exercisesCompleted = 0;
+            totalCaloriesBurned = 0;
+            
+            navigateTo('workout');
+            document.getElementById('workoutTitle').textContent = title;
+            
+            startPrep();
+        }
+
+        function repeatWorkout() {
+            if (currentWorkout) {
+                startWorkout(currentWorkout.exercises, currentWorkout.title, currentWorkout.subtitle);
+            }
+        }
+
+        function startPrep() {
+            const prepTime = settings.prepDuration;
+            timeRemaining = prepTime;
+            totalTime = prepTime;
+            isResting = false;
+            isPaused = false;
+            
+            updateExerciseDisplay();
+            startTimer('prep');
+        }
+
+        function startExercise() {
+            const exercise = currentWorkout.exercises[currentExerciseIndex];
+            timeRemaining = settings.workDuration;
+            totalTime = settings.workDuration;
+            isResting = false;
+            isPaused = false;
+            
+            updateExerciseDisplay();
+            startTimer('work');
+        }
+
+        function startRest() {
+            timeRemaining = settings.restDuration;
+            totalTime = settings.restDuration;
+            isResting = true;
+            isPaused = false;
+            
+            if (currentExerciseIndex < currentWorkout.exercises.length - 1) {
+                const nextEx = currentWorkout.exercises[currentExerciseIndex + 1];
+                document.getElementById('exerciseImageContent').innerHTML = exerciseSVGs[nextEx.name] || exerciseSVGs['default'];
+                document.getElementById('exerciseName').textContent = 'Отдых';
+                document.getElementById('exerciseDescription').textContent = `Далее: ${nextEx.name}`;
+                document.getElementById('timerLabel').textContent = 'Восстановление';
+                document.getElementById('exerciseTips').textContent = '💡 Отдохните и подготовьтесь';
+            }
+            
+            startTimer('rest');
+        }
+
+        function startTimer(mode) {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+                
+                timeRemaining--;
+                updateTimerDisplay();
+                
+                if (timeRemaining <= 3 && timeRemaining > 0) {
+                    playBeep(600, 100);
+                }
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    playBeep(900, 300);
+                    
+                    if (mode === 'prep') {
+                        startExercise();
+                    } else if (mode === 'work') {
+                        const exercise = currentWorkout.exercises[currentExerciseIndex];
+                        totalCaloriesBurned += Math.round(exercise.calPerMin * (settings.workDuration / 60) * (settings.userWeight / 70));
+                        exercisesCompleted++;
+                        markExerciseComplete(currentExerciseIndex);
+                        currentExerciseIndex++;
+                        
+                        if (currentExerciseIndex >= currentWorkout.exercises.length) {
+                            completeWorkout();
+                        } else {
+                            startRest();
+                        }
+                    } else if (mode === 'rest') {
+                        startExercise();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeRemaining / 60);
+            const secs = timeRemaining % 60;
+            document.getElementById('timerDisplay').textContent = 
+                String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            
+            const progress = timeRemaining / totalTime;
+            const circumference = 565.48;
+            document.getElementById('timerCircle').style.strokeDashoffset = circumference * (1 - progress);
+        }
+
+        function updateExerciseDisplay() {
+            if (currentExerciseIndex < currentWorkout.exercises.length) {
+                const exercise = currentWorkout.exercises[currentExerciseIndex];
+                document.getElementById('exerciseImageContent').innerHTML = exerciseSVGs[exercise.name] || exerciseSVGs['default'];
+                document.getElementById('exerciseName').textContent = exercise.name;
+                document.getElementById('exerciseDescription').textContent = 
+                    `${settings.workDuration} сек работы • ${settings.restDuration} сек отдых`;
+                document.getElementById('timerLabel').textContent = 'Приготовьтесь';
+                document.getElementById('exerciseTips').textContent = exerciseTips[exercise.name] || exerciseTips['default'];
+            }
+            
+            document.getElementById('workoutSubtitle').textContent = 
+                `Упражнение ${currentExerciseIndex + 1} из ${currentWorkout.exercises.length}`;
+            
+            renderExerciseList();
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('pauseIcon').classList.toggle('hidden', isPaused);
+            document.getElementById('playIcon').classList.toggle('hidden', !isPaused);
+            document.getElementById('timerLabel').textContent = isPaused ? 'Пауза' : (isResting ? 'Восстановление' : 'Приготовьтесь');
+        }
+
+        function skipExercise() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            if (!isResting) {
+                const exercise = currentWorkout.exercises[currentExerciseIndex];
+                totalCaloriesBurned += Math.round(exercise.calPerMin * (settings.workDuration / 60) * (settings.userWeight / 70));
+                exercisesCompleted++;
+                markExerciseComplete(currentExerciseIndex);
+                currentExerciseIndex++;
+                
+                if (currentExerciseIndex >= currentWorkout.exercises.length) {
+                    completeWorkout();
+                    return;
+                }
+            } else {
+                currentExerciseIndex++;
+                if (currentExerciseIndex >= currentWorkout.exercises.length) {
+                    completeWorkout();
+                    return;
+                }
+            }
+            
+            startExercise();
+        }
+
+        function nextExercise() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            currentExerciseIndex++;
+            if (currentExerciseIndex >= currentWorkout.exercises.length) {
+                completeWorkout();
+                return;
+            }
+            startExercise();
+        }
+
+        function markExerciseComplete(index) {
+            const item = document.querySelector(`.exercise-item[data-index="${index}"]`);
+            if (item) {
+                item.classList.add('completed');
+                const check = item.querySelector('.exercise-check');
+                if (check) {
+                    check.innerHTML = '✓';
+                    check.classList.add('completed');
+                }
+            }
+        }
+
+        function renderExerciseList() {
+            const container = document.getElementById('exerciseList');
+            container.innerHTML = '';
+            
+            currentWorkout.exercises.forEach((ex, idx) => {
+                const isPast = idx < currentExerciseIndex;
+                const isCurrent = idx === currentExerciseIndex;
+                
+                const div = document.createElement('div');
+                div.className = `exercise-item flex items-center gap-3 p-2 rounded-lg ${isCurrent ? 'bg-emerald-500/10 border border-emerald-500/30' : ''}`;
+                div.dataset.index = idx;
+                div.innerHTML = `
+                    <div class="exercise-check w-7 h-7 rounded-full border-2 ${isPast ? 'completed bg-emerald-500 border-emerald-500 text-white' : isCurrent ? 'border-emerald-500' : 'border-slate-600'} flex items-center justify-center text-sm font-bold flex-shrink-0">
+                        ${isPast ? '✓' : (isCurrent ? '' : (idx + 1))}
+                    </div>
+                    <span class="text-lg flex-shrink-0">${ex.icon}</span>
+                    <span class="flex-1 text-sm ${isPast ? 'text-gray-500 line-through' : isCurrent ? 'text-white font-bold' : 'text-gray-300'}">${ex.name}</span>
+                    <span class="text-xs text-gray-500 flex-shrink-0">${settings.workDuration}с</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function completeWorkout() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            const duration = Math.round(currentWorkout.exercises.length * (settings.workDuration + settings.restDuration) / 60);
+            stats.totalWorkouts++;
+            stats.totalMinutes += duration;
+            stats.totalCalories += totalCaloriesBurned;
+            stats.streak++;
+            if (stats.weekWorkouts < 5) stats.weekWorkouts++;
+            
+            const logEntry = {
+                date: new Date().toLocaleDateString('ru-RU'),
+                title: currentWorkout.title,
+                duration: duration,
+                calories: totalCaloriesBurned,
+                exercises: exercisesCompleted
+            };
+            stats.history.unshift(logEntry);
+            
+            saveStats();
+            updateUI();
+            
+            document.getElementById('completedTime').textContent = duration;
+            document.getElementById('completedCalories').textContent = totalCaloriesBurned;
+            document.getElementById('completedExercises').textContent = exercisesCompleted;
+            
+            navigateTo('completion');
+            createConfetti();
+        }
+
+        // ==================== HISTORY ====================
+        function renderWeeklyChart() {
+            const container = document.getElementById('weeklyChart');
+            const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+            const values = [1, 1, 0, 1, 0, 0, 1];
+            
+            container.innerHTML = '';
+            days.forEach((day, idx) => {
+                const height = values[idx] ? (30 + Math.random() * 70) : 8;
+                
+                const bar = document.createElement('div');
+                bar.className = 'flex flex-col items-center gap-1 flex-1';
+                bar.innerHTML = `
+                    <div class="w-full rounded-t-lg transition-all duration-500 ${values[idx] ? 'gradient-bg' : 'bg-slate-700'}" style="height: ${height}px"></div>
+                    <span class="text-xs text-gray-500">${day}</span>
+                `;
+                container.appendChild(bar);
+            });
+        }
+
+        function renderWorkoutLog() {
+            const container = document.getElementById('workoutLog');
+            
+            if (stats.history.length === 0) {
+                container.innerHTML = `
+                    <div class="stat-card rounded-xl p-8 text-center">
+                        <div class="text-4xl mb-3">📝</div>
+                        <p class="text-gray-400">Пока нет завершённых тренировок</p>
+                        <p class="text-gray-500 text-sm mt-1">Начните свою первую тренировку!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = '';
+            stats.history.slice(0, 10).forEach(entry => {
+                const div = document.createElement('div');
+                div.className = 'stat-card rounded-xl p-4';
+                div.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-bold text-white">${entry.title}</h4>
+                            <p class="text-xs text-gray-400 mt-1">${entry.date}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold text-emerald-400">${entry.duration} мин</p>
+                            <p class="text-xs text-gray-400">${entry.calories} ккал • ${entry.exercises} упр.</p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ==================== SETTINGS ====================
+        function updateSettings() {
+            saveSettings();
+        }
+
+        function resetProgress() {
+            if (confirm('Вы уверены? Весь прогресс будет потерян.')) {
+                stats = {
+                    totalWorkouts: 0,
+                    totalMinutes: 0,
+                    totalCalories: 0,
+                    streak: 0,
+                    weekWorkouts: 0,
+                    history: []
+                };
+                saveStats();
+                loadStats();
+                updateUI();
+                renderWeeklyChart();
+                renderWorkoutLog();
+            }
+        }
+
+        // ==================== SUBSCRIPTION ====================
+        function showSubscription() {
+            document.getElementById('subscriptionModal').classList.remove('hidden');
+            selectPlan('semiannual');
+        }
+
+        function closeSubscription() {
+            document.getElementById('subscriptionModal').classList.add('hidden');
+        }
+
+        function selectPlan(planId) {
+            selectedPlan = planId;
+            
+            document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('selected'));
+            document.getElementById('plan-' + planId).classList.add('selected');
+            
+            const plan = plans[planId];
+            const btn = document.getElementById('payBtn');
+            
+            if (plan.savingsPercent > 0) {
+                btn.textContent = `Выбрать • Экономия ${plan.savingsPercent}%`;
+            } else {
+                btn.textContent = 'Начать бесплатно';
+            }
+        }
+
+        function processPayment() {
+            closeSubscription();
+            
+            const plan = plans[selectedPlan];
+            document.getElementById('paymentPlanInfo').textContent = `${plan.name} — ${plan.price}₽`;
+            document.getElementById('paymentAmount').textContent = plan.price + '₽';
+            
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+
+        function closePayment() {
+            document.getElementById('paymentModal').classList.add('hidden');
+        }
+
+        function confirmPayment() {
+            const cardNum = document.getElementById('cardNumber').value;
+            const expiry = document.getElementById('cardExpiry').value;
+            const cvv = document.getElementById('cardCVV').value;
+            const name = document.getElementById('cardName').value;
+            
+            if (!cardNum || !expiry || !cvv || !name) {
+                alert('Пожалуйста, заполните все поля');
+                return;
+            }
+            
+            if (cardNum.replace(/\s/g, '').length < 16) {
+                alert('Введите корректный номер карты');
+                return;
+            }
+            
+            closePayment();
+            
+            settings.subscribed = true;
+            saveSettings();
+            
+            document.getElementById('trialBanner').classList.add('hidden');
+            
+            document.getElementById('successModal').classList.remove('hidden');
+        }
+
+        function closeSuccess() {
+            document.getElementById('successModal').classList.add('hidden');
+        }
+
+        function formatCardNumber(input) {
+            let value = input.value.replace(/\s/g, '').replace(/\D/g, '');
+            let formatted = '';
+            for (let i = 0; i < value.length && i < 16; i++) {
+                if (i > 0 && i % 4 === 0) formatted += ' ';
+                formatted += value[i];
+            }
+            input.value = formatted;
+        }
+
+        function formatExpiry(input) {
+            let value = input.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.substring(0, 2) + '/' + value.substring(2, 4);
+            }
+            input.value = value;
+        }
+
+        // ==================== CONFETTI ====================
+        function createConfetti() {
+            const canvas = document.createElement('canvas');
+            canvas.className = 'confetti';
+            document.body.appendChild(canvas);
+            
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const particles = [];
+            const colors = ['#10b981', '#34d399', '#059669', '#22c55e', '#06b6d4', '#f59e0b', '#f97316'];
+            
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 6 + 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 3 + 2,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.2,
+                    opacity: 1
+                });
+            }
+            
+            let frame = 0;
+            function animateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach(p => {
+                    p.y += p.speed;
+                    p.x += Math.sin(p.angle) * 2;
+                    p.angle += p.spin;
+                    p.opacity -= 0.005;
+                    
+                    if (p.opacity > 0) {
+                        ctx.save();
+                        ctx.globalAlpha = p.opacity;
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                });
+                
+                frame++;
+                if (frame < 200) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    canvas.remove();
+                }
+            }
+            
+            animateConfetti();
+        }
+
+        // ==================== AUDIO ====================
+        function playBeep(frequency = 800, duration = 150) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'sine';
+                gainNode.gain.value = 0.1;
+                
+                oscillator.start();
+                oscillator.stop(ctx.currentTime + duration / 1000);
+            } catch (e) {}
+        }
+
+        // ==================== KEYBOARD ====================
+        document.addEventListener('keydown', (e) => {
+            if (currentScreen === 'workout') {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    togglePause();
+                } else if (e.code === 'ArrowRight') {
+                    nextExercise();
+                } else if (e.code === 'ArrowLeft') {
+                    skipExercise();
+                }
+            }
+        });
+
+        // Init
+        init();
+    </script>
+</body>
+</html>
+
